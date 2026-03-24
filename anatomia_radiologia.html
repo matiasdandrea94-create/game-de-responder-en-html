@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Examen Oral — Anatomía Radiológica</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2236;
+    --border: #2a3a5c;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --correct: #34d399;
+    --wrong: #f87171;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --gold: #fbbf24;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND GRID */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(56,189,248,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56,189,248,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* GLOW ORBS */
+  .orb1, .orb2 {
+    position: fixed; border-radius: 50%; filter: blur(80px);
+    pointer-events: none; z-index: 0;
+  }
+  .orb1 { width: 500px; height: 500px; background: rgba(56,189,248,0.08); top: -100px; left: -100px; }
+  .orb2 { width: 400px; height: 400px; background: rgba(129,140,248,0.07); bottom: -80px; right: -80px; }
+
+  #app { position: relative; z-index: 1; max-width: 900px; margin: 0 auto; padding: 20px; }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 30px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+    opacity: 0.85;
+  }
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .subtitle { color: var(--muted); font-size: 0.95rem; letter-spacing: 0.5px; }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    justify-content: center; margin-bottom: 28px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 22px;
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'Space Mono', monospace;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-value { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+  .stat-icon { font-size: 1.2rem; }
+
+  /* PROGRESS */
+  .progress-wrap { margin-bottom: 24px; }
+  .progress-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; font-family: 'Space Mono', monospace; }
+  .progress-bar { height: 5px; background: var(--border); border-radius: 10px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 10px; transition: width 0.6s ease;
+  }
+
+  /* MAIN CARD */
+  .question-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    animation: slideUp 0.4s ease;
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* IMAGE ZONE */
+  .image-zone {
+    background: #060c18;
+    display: flex; align-items: center; justify-content: center;
+    padding: 28px;
+    border-bottom: 1px solid var(--border);
+    min-height: 240px;
+    position: relative;
+    overflow: hidden;
+  }
+  .image-zone::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(56,189,248,0.05) 0%, transparent 70%);
+  }
+  .anatomy-svg {
+    max-height: 220px;
+    width: auto;
+    filter: drop-shadow(0 0 18px rgba(56,189,248,0.3));
+    animation: pulse 3s ease-in-out infinite;
+    position: relative; z-index: 1;
+  }
+  @keyframes pulse {
+    0%, 100% { filter: drop-shadow(0 0 18px rgba(56,189,248,0.3)); }
+    50%       { filter: drop-shadow(0 0 32px rgba(56,189,248,0.55)); }
+  }
+  .region-label {
+    position: absolute; bottom: 14px; right: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent); opacity: 0.6;
+  }
+
+  /* QUESTION BODY */
+  .q-body { padding: 26px 28px; }
+  .q-category {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent2); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .q-category::before { content: ''; display: block; width: 20px; height: 2px; background: var(--accent2); }
+  .q-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(1.1rem, 2.5vw, 1.45rem);
+    line-height: 1.55; color: var(--text); margin-bottom: 24px;
+  }
+
+  /* OPTIONS */
+  .options { display: grid; gap: 12px; }
+  .option-btn {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 14px;
+    position: relative; overflow: hidden;
+  }
+  .option-btn::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px; background: transparent;
+    transition: background 0.2s ease;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent); background: rgba(56,189,248,0.06);
+    transform: translateX(4px);
+  }
+  .option-btn:hover:not(:disabled)::before { background: var(--accent); }
+  .option-btn .opt-letter {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px; font-weight: 700;
+    color: var(--muted); min-width: 22px;
+    transition: color 0.2s;
+  }
+  .option-btn:hover:not(:disabled) .opt-letter { color: var(--accent); }
+
+  .option-btn.correct { border-color: var(--correct); background: rgba(52,211,153,0.1); }
+  .option-btn.correct::before { background: var(--correct); }
+  .option-btn.correct .opt-letter { color: var(--correct); }
+  .option-btn.wrong { border-color: var(--wrong); background: rgba(248,113,113,0.1); }
+  .option-btn.wrong::before { background: var(--wrong); }
+  .option-btn.wrong .opt-letter { color: var(--wrong); }
+  .option-btn:disabled { cursor: default; }
+
+  /* FEEDBACK */
+  .feedback {
+    margin-top: 18px; padding: 16px 18px;
+    border-radius: 12px; font-size: 0.9rem; line-height: 1.6;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.3); color: var(--correct); }
+  .feedback.wrong-fb   { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--wrong); }
+  .feedback strong { font-weight: 600; }
+
+  /* NEXT BUTTON */
+  .next-btn {
+    display: none; width: 100%;
+    margin-top: 16px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    border: none; border-radius: 12px;
+    padding: 15px;
+    color: #fff; font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .next-btn.show { display: block; animation: fadeIn 0.3s ease; }
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* RESULT SCREEN */
+  #result-screen {
+    display: none; text-align: center;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 50px 30px;
+    animation: slideUp 0.5s ease;
+  }
+  #result-screen.show { display: block; }
+  .result-icon { font-size: 4rem; margin-bottom: 20px; }
+  .result-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.2rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+  .result-score {
+    font-family: 'Space Mono', monospace;
+    font-size: 3.5rem; font-weight: 700;
+    color: var(--gold); margin: 20px 0;
+  }
+  .result-msg { color: var(--muted); font-size: 1rem; margin-bottom: 30px; line-height: 1.6; }
+  .restart-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 12px;
+    padding: 16px 40px;
+    color: #fff; font-family: 'DM Sans', sans-serif;
+    font-size: 1rem; font-weight: 600; cursor: pointer;
+    letter-spacing: 0.5px; transition: opacity 0.2s, transform 0.2s;
+  }
+  .restart-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+  /* START SCREEN */
+  #start-screen {
+    text-align: center;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 50px 30px;
+    animation: slideUp 0.4s ease;
+  }
+  .start-icon { font-size: 3.5rem; margin-bottom: 20px; }
+  .start-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.8rem; color: var(--text); margin-bottom: 14px;
+  }
+  .start-desc { color: var(--muted); font-size: 0.95rem; margin-bottom: 30px; line-height: 1.7; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .start-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 12px;
+    padding: 16px 44px;
+    color: #fff; font-family: 'DM Sans', sans-serif;
+    font-size: 1.05rem; font-weight: 600; cursor: pointer;
+    letter-spacing: 0.5px; transition: opacity 0.2s, transform 0.2s;
+  }
+  .start-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+  .topic-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 28px; }
+  .chip {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 6px 14px;
+    font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+<div class="orb1"></div>
+<div class="orb2"></div>
+
+<div id="app">
+  <header>
+    <div class="badge">Tecnicatura en Radiología</div>
+    <h1>Examen</h1>
+    <p class="subtitle">Simulador de Examen Oral · Preguntas con imágenes anatómicas</p>
+  </header>
+
+  <!-- START SCREEN -->
+  <div id="start-screen">
+    <div class="start-icon">🩻</div>
+    <div class="start-title">¿Listo para el examen oral?</div>
+    <div class="start-desc">
+      Vas a responder <strong>10 preguntas</strong> de anatomía con imágenes del cuerpo humano. Se evaluarán estructuras óseas, articulaciones, órganos y referencias radiológicas clave para la carrera de Radiología.
+    </div>
+    <div class="topic-chips">
+      <span class="chip">🦴 Sistema óseo</span>
+      <span class="chip">❤️ Tórax</span>
+      <span class="chip">🧠 Cráneo</span>
+      <span class="chip">🫁 Pulmones</span>
+      <span class="chip">🦷 Columna</span>
+      <span class="chip">🦵 Extremidades</span>
+    </div>
+    <button class="start-btn" onclick="startGame()">Comenzar Examen →</button>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen" style="display:none;">
+    <div class="stats-bar">
+      <div class="stat">
+        <span class="stat-icon">✅</span>
+        <div><div class="stat-label">Correctas</div><div class="stat-value" id="stat-correct">0</div></div>
+      </div>
+      <div class="stat">
+        <span class="stat-icon">❌</span>
+        <div><div class="stat-label">Incorrectas</div><div class="stat-value" id="stat-wrong">0</div></div>
+      </div>
+      <div class="stat">
+        <span class="stat-icon">📋</span>
+        <div><div class="stat-label">Pregunta</div><div class="stat-value" id="stat-q">1/10</div></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span>Progreso del examen</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="question-card" id="question-card">
+      <div class="image-zone">
+        <div id="svg-container"></div>
+        <span class="region-label" id="region-label"></span>
+      </div>
+      <div class="q-body">
+        <div class="q-category" id="q-category"></div>
+        <div class="q-text" id="q-text"></div>
+        <div class="options" id="options-container"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="next-btn" id="next-btn" onclick="nextQuestion()">Siguiente pregunta →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result-screen">
+    <div class="result-icon" id="result-icon">🏆</div>
+    <div class="result-title">Resultado Final</div>
+    <div class="result-score" id="result-score"></div>
+    <div class="result-msg" id="result-msg"></div>
+    <button class="restart-btn" onclick="restartGame()">Reintentar Examen 🔄</button>
+  </div>
+</div>
+
+<script>
+// ===================== SVG DEFINITIONS =====================
+const SVGs = {
+  torax: `<svg class="anatomy-svg" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+    <!-- Clavículas -->
+    <line x1="60" y1="38" x2="100" y2="45" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+    <line x1="140" y1="38" x2="100" y2="45" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+    <!-- Esternón -->
+    <rect x="93" y="44" width="14" height="85" rx="4" fill="none" stroke="#818cf8" stroke-width="2.5"/>
+    <!-- Costillas izq -->
+    <path d="M93,55 Q65,58 58,72" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M93,67 Q63,70 55,86" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M93,79 Q62,82 54,98" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M93,91 Q63,96 56,112" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M93,103 Q65,110 60,126" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M93,115 Q68,124 65,138" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Costillas der -->
+    <path d="M107,55 Q135,58 142,72" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M107,67 Q137,70 145,86" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M107,79 Q138,82 146,98" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M107,91 Q137,96 144,112" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M107,103 Q135,110 140,126" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M107,115 Q132,124 135,138" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Columna -->
+    <rect x="96" y="140" width="8" height="9" rx="2" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+    <rect x="96" y="152" width="8" height="9" rx="2" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+    <rect x="96" y="164" width="8" height="9" rx="2" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+    <!-- Pulmones -->
+    <path d="M65,60 Q45,80 46,130 Q55,145 75,140 Q88,135 90,128 L90,65 Z" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="1.5"/>
+    <path d="M135,60 Q155,80 154,130 Q145,145 125,140 Q112,135 110,128 L110,65 Z" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="1.5"/>
+    <!-- Corazón -->
+    <path d="M100,80 Q93,72 88,78 Q83,85 93,96 L100,103 L107,96 Q117,85 112,78 Q107,72 100,80Z" fill="rgba(248,113,113,0.2)" stroke="#f87171" stroke-width="2"/>
+    <!-- Diafragma -->
+    <path d="M50,148 Q100,162 150,148" fill="none" stroke="#818cf8" stroke-width="2.5" stroke-linecap="round"/>
+    <!-- Labels -->
+    <text x="38" y="96" fill="#38bdf8" font-size="7" font-family="Space Mono">Pulmón</text>
+    <text x="38" y="103" fill="#38bdf8" font-size="7" font-family="Space Mono">izq.</text>
+    <text x="148" y="96" fill="#38bdf8" font-size="7" font-family="Space Mono">Pulmón</text>
+    <text x="148" y="103" fill="#38bdf8" font-size="7" font-family="Space Mono">der.</text>
+    <text x="74" y="80" fill="#f87171" font-size="7" font-family="Space Mono">Corazón</text>
+  </svg>`,
+
+  craneo: `<svg class="anatomy-svg" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+    <!-- Cráneo -->
+    <ellipse cx="100" cy="90" rx="65" ry="72" fill="rgba(56,189,248,0.06)" stroke="#38bdf8" stroke-width="2.5"/>
+    <!-- Suturas -->
+    <path d="M100,18 L100,75" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <path d="M35,80 Q60,70 100,75 Q140,70 165,80" fill="none" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <!-- Órbitas -->
+    <ellipse cx="75" cy="118" rx="18" ry="13" fill="rgba(0,0,0,0.4)" stroke="#38bdf8" stroke-width="2"/>
+    <ellipse cx="125" cy="118" rx="18" ry="13" fill="rgba(0,0,0,0.4)" stroke="#38bdf8" stroke-width="2"/>
+    <!-- Huesos -->
+    <text x="88" y="40" fill="#818cf8" font-size="7.5" font-family="Space Mono">Frontal</text>
+    <text x="55" y="75" fill="#818cf8" font-size="6.5" font-family="Space Mono">Parietal</text>
+    <text x="125" y="75" fill="#818cf8" font-size="6.5" font-family="Space Mono">Parietal</text>
+    <text x="85" y="162" fill="#818cf8" font-size="7" font-family="Space Mono">Maxilar</text>
+    <!-- Nariz -->
+    <path d="M90,132 Q100,148 110,132" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+    <!-- Mandíbula -->
+    <path d="M55,158 Q60,190 100,200 Q140,190 145,158" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+    <line x1="55" y1="158" x2="48" y2="140" stroke="#38bdf8" stroke-width="2"/>
+    <line x1="145" y1="158" x2="152" y2="140" stroke="#38bdf8" stroke-width="2"/>
+    <!-- Temporal -->
+    <text x="20" y="112" fill="#fbbf24" font-size="6.5" font-family="Space Mono">Temporal</text>
+    <text x="152" y="112" fill="#fbbf24" font-size="6.5" font-family="Space Mono">Temporal</text>
+    <!-- Occipital -->
+    <text x="78" y="172" fill="#818cf8" font-size="7" font-family="Space Mono">Occipital</text>
+    <!-- Silla turca -->
+    <ellipse cx="100" cy="95" rx="8" ry="6" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <text x="108" y="94" fill="#fbbf24" font-size="5.5" font-family="Space Mono">Silla turca</text>
+  </svg>`,
+
+  columna: `<svg class="anatomy-svg" viewBox="0 0 200 280" xmlns="http://www.w3.org/2000/svg">
+    <!-- Línea central -->
+    <line x1="100" y1="10" x2="100" y2="270" stroke="rgba(56,189,248,0.15)" stroke-width="1" stroke-dasharray="4,4"/>
+    <!-- Cervicales C1-C7 -->
+    ${[0,1,2,3,4,5,6].map(i=>`
+    <rect x="84" y="${18+i*15}" width="32" height="11" rx="3" fill="rgba(129,140,248,0.15)" stroke="#818cf8" stroke-width="1.8"/>
+    <line x1="70" y1="${23+i*15}" x2="84" y2="${23+i*15}" stroke="#818cf8" stroke-width="1.5"/>
+    <line x1="116" y1="${23+i*15}" x2="130" y2="${23+i*15}" stroke="#818cf8" stroke-width="1.5"/>
+    `).join('')}
+    <!-- Torácicas T1-T12 -->
+    ${[0,1,2,3,4,5,6,7,8,9,10,11].map(i=>`
+    <rect x="84" y="${128+i*11}" width="32" height="8" rx="2.5" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.6"/>
+    <line x1="65" y1="${132+i*11}" x2="84" y2="${132+i*11}" stroke="#38bdf8" stroke-width="1.2"/>
+    <line x1="116" y1="${132+i*11}" x2="135" y2="${132+i*11}" stroke="#38bdf8" stroke-width="1.2"/>
+    `).join('')}
+    <!-- Lumbares L1-L5 -->
+    ${[0,1,2,3,4].map(i=>`
+    <rect x="80" y="${264+i*15}" width="40" height="11" rx="3" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2"/>
+    `).join('')}
+    <!-- Labels -->
+    <text x="138" y="28" fill="#818cf8" font-size="8" font-family="Space Mono">C1</text>
+    <text x="138" y="88" fill="#818cf8" font-size="8" font-family="Space Mono">C7</text>
+    <text x="138" y="134" fill="#38bdf8" font-size="8" font-family="Space Mono">T1</text>
+    <text x="138" y="258" fill="#38bdf8" font-size="8" font-family="Space Mono">T12</text>
+    <text x="138" y="272" fill="#fbbf24" font-size="8" font-family="Space Mono">L1</text>
+    <!-- Sacro -->
+    <path d="M82,344 Q100,365 118,344 L118,330 Q100,338 82,330Z" fill="rgba(248,113,113,0.1)" stroke="#f87171" stroke-width="1.5"/>
+  </svg>`,
+
+  pelvis: `<svg class="anatomy-svg" viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg">
+    <!-- Sacro -->
+    <path d="M92,20 Q110,15 128,20 L132,80 Q110,92 88,80 Z" fill="rgba(251,191,36,0.1)" stroke="#fbbf24" stroke-width="2"/>
+    <!-- Ilíacos -->
+    <path d="M50,30 Q30,20 22,60 Q18,100 42,120 Q60,130 88,128 L88,80 Q70,70 65,50 Q62,35 50,30Z" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+    <path d="M170,30 Q190,20 198,60 Q202,100 178,120 Q160,130 132,128 L132,80 Q150,70 155,50 Q158,35 170,30Z" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+    <!-- Pubis -->
+    <path d="M70,130 Q90,140 110,140 Q130,140 150,130 L145,150 Q110,158 75,150Z" fill="rgba(129,140,248,0.1)" stroke="#818cf8" stroke-width="2"/>
+    <!-- Sínfisis -->
+    <line x1="108" y1="140" x2="112" y2="155" stroke="#f87171" stroke-width="2.5"/>
+    <!-- Cabeza fémur -->
+    <circle cx="55" cy="148" r="16" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.5"/>
+    <circle cx="165" cy="148" r="16" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.5"/>
+    <!-- Acetábulo -->
+    <path d="M40,140 Q55,130 70,140" fill="none" stroke="#818cf8" stroke-width="2" stroke-dasharray="3,2"/>
+    <path d="M150,140 Q165,130 180,140" fill="none" stroke="#818cf8" stroke-width="2" stroke-dasharray="3,2"/>
+    <!-- Labels -->
+    <text x="96" y="13" fill="#fbbf24" font-size="8" font-family="Space Mono">Sacro</text>
+    <text x="22" y="70" fill="#38bdf8" font-size="8" font-family="Space Mono">Ilion</text>
+    <text x="172" y="70" fill="#38bdf8" font-size="8" font-family="Space Mono">Ilion</text>
+    <text x="95" y="170" fill="#818cf8" font-size="8" font-family="Space Mono">Pubis</text>
+    <text x="28" y="155" fill="#38bdf8" font-size="7.5" font-family="Space Mono">Fémur</text>
+    <text x="168" y="155" fill="#38bdf8" font-size="7.5" font-family="Space Mono">Fémur</text>
+  </svg>`,
+
+  mano: `<svg class="anatomy-svg" viewBox="0 0 180 260" xmlns="http://www.w3.org/2000/svg">
+    <!-- Carpo -->
+    ${['Escafoides','Semilunar','Piramidal','Pisiforme'].map((h,i) => `
+    <rect x="${38+i*24}" y="160" width="20" height="18" rx="5" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="1.8"/>
+    `).join('')}
+    ${['Trapecio','Trapezoide','Grande','Ganchoso'].map((h,i) => `
+    <rect x="${38+i*24}" y="182" width="20" height="18" rx="5" fill="rgba(129,140,248,0.12)" stroke="#818cf8" stroke-width="1.8"/>
+    `).join('')}
+    <!-- Metacarpianos -->
+    ${[0,1,2,3,4].map(i => `
+    <rect x="${28+i*26}" y="100" width="16" height="56" rx="5" fill="rgba(56,189,248,0.08)" stroke="#38bdf8" stroke-width="1.8"/>
+    `).join('')}
+    <!-- Falanges proximal -->
+    ${[0,1,2,3,4].map(i => `
+    <rect x="${29+i*26}" y="64" width="14" height="30" rx="5" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="1.8"/>
+    `).join('')}
+    <!-- Falanges media (no pulgar) -->
+    ${[1,2,3,4].map(i => `
+    <rect x="${29+i*26}" y="38" width="14" height="22" rx="4" fill="rgba(129,140,248,0.1)" stroke="#818cf8" stroke-width="1.6"/>
+    `).join('')}
+    <!-- Falanges distal -->
+    ${[0,1,2,3,4].map(i => `
+    <path d="${29+i*26},${i===0?38:24} L${29+i*26},${i===0?22:14} Q${36+i*26},${i===0?12:4} ${43+i*26},${i===0?22:14} L${43+i*26},${i===0?38:24}Z" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.5"/>
+    `).join('')}
+    <!-- Radio/Cúbito -->
+    <rect x="44" y="200" width="22" height="40" rx="4" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="1.8"/>
+    <rect x="108" y="200" width="22" height="40" rx="4" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="1.8"/>
+    <text x="38" y="248" fill="#fbbf24" font-size="7.5" font-family="Space Mono">Radio</text>
+    <text x="100" y="248" fill="#fbbf24" font-size="7.5" font-family="Space Mono">Cúbito</text>
+  </svg>`,
+
+  rodilla: `<svg class="anatomy-svg" viewBox="0 0 200 260" xmlns="http://www.w3.org/2000/svg">
+    <!-- Fémur -->
+    <rect x="78" y="10" width="44" height="90" rx="8" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.5"/>
+    <!-- Cóndiles femorales -->
+    <ellipse cx="88" cy="108" rx="18" ry="14" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+    <ellipse cx="112" cy="108" rx="18" ry="14" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+    <!-- Rótula -->
+    <ellipse cx="100" cy="108" rx="14" ry="18" fill="rgba(251,191,36,0.15)" stroke="#fbbf24" stroke-width="2.5"/>
+    <text x="83" y="111" fill="#fbbf24" font-size="7.5" font-family="Space Mono">Rótula</text>
+    <!-- Meniscos -->
+    <path d="M72,122 Q100,115 128,122" fill="rgba(52,211,153,0.15)" stroke="#34d399" stroke-width="2"/>
+    <text x="48" y="120" fill="#34d399" font-size="7" font-family="Space Mono">Menisco</text>
+    <!-- Tibia -->
+    <rect x="82" y="132" width="36" height="85" rx="6" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2.5"/>
+    <!-- Peroné -->
+    <rect x="126" y="148" width="16" height="70" rx="5" fill="rgba(129,140,248,0.1)" stroke="#818cf8" stroke-width="2"/>
+    <!-- Ligamentos -->
+    <line x1="88" y1="108" x2="88" y2="132" stroke="#f87171" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <line x1="112" y1="108" x2="112" y2="132" stroke="#f87171" stroke-width="1.5" stroke-dasharray="3,2"/>
+    <!-- Labels -->
+    <text x="136" y="30" fill="#38bdf8" font-size="8" font-family="Space Mono">Fémur</text>
+    <text x="136" y="175" fill="#38bdf8" font-size="8" font-family="Space Mono">Tibia</text>
+    <text x="136" y="195" fill="#818cf8" font-size="8" font-family="Space Mono">Peroné</text>
+    <!-- Espacio articular -->
+    <text x="34" y="132" fill="#818cf8" font-size="6.5" font-family="Space Mono">Esp. articular</text>
+  </svg>`,
+
+  abdomen: `<svg class="anatomy-svg" viewBox="0 0 220 240" xmlns="http://www.w3.org/2000/svg">
+    <!-- Contorno abdominal -->
+    <path d="M40,20 Q30,80 32,160 Q35,200 110,210 Q185,200 188,160 Q190,80 180,20Z" fill="rgba(56,189,248,0.04)" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <!-- Hígado -->
+    <path d="M55,30 Q85,25 130,32 Q148,38 152,60 Q155,85 140,95 Q115,100 90,95 Q60,88 52,68 Q48,50 55,30Z" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="2"/>
+    <text x="85" y="65" fill="#fbbf24" font-size="9" font-family="Space Mono">Hígado</text>
+    <!-- Estómago -->
+    <path d="M78,100 Q65,100 58,115 Q52,130 60,148 Q70,162 88,160 Q105,158 108,142 Q112,122 102,108 Q94,98 78,100Z" fill="rgba(248,113,113,0.1)" stroke="#f87171" stroke-width="2"/>
+    <text x="63" y="135" fill="#f87171" font-size="8.5" font-family="Space Mono">Estómago</text>
+    <!-- Bazo -->
+    <ellipse cx="158" cy="80" rx="22" ry="28" fill="rgba(129,140,248,0.12)" stroke="#818cf8" stroke-width="2"/>
+    <text x="144" y="84" fill="#818cf8" font-size="8" font-family="Space Mono">Bazo</text>
+    <!-- Riñón der -->
+    <ellipse cx="148" cy="128" rx="16" ry="24" fill="rgba(52,211,153,0.1)" stroke="#34d399" stroke-width="2"/>
+    <text x="138" y="132" fill="#34d399" font-size="7.5" font-family="Space Mono">Riñón</text>
+    <!-- Riñón izq -->
+    <ellipse cx="68" cy="128" rx="16" ry="24" fill="rgba(52,211,153,0.1)" stroke="#34d399" stroke-width="2"/>
+    <!-- Vejiga -->
+    <ellipse cx="110" cy="185" rx="25" ry="18" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+    <text x="96" y="188" fill="#38bdf8" font-size="8" font-family="Space Mono">Vejiga</text>
+    <!-- Colon -->
+    <path d="M118,162 Q145,158 160,148 Q172,135 170,115 Q168,100 160,98" fill="none" stroke="#818cf8" stroke-width="2" stroke-dasharray="4,3"/>
+  </svg>`,
+
+  hombro: `<svg class="anatomy-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <!-- Clavícula -->
+    <path d="M30,50 Q80,40 110,55" fill="none" stroke="#818cf8" stroke-width="4" stroke-linecap="round"/>
+    <text x="30" y="42" fill="#818cf8" font-size="8" font-family="Space Mono">Clavícula</text>
+    <!-- Acromion -->
+    <path d="M110,55 Q130,50 145,65" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+    <text x="138" y="56" fill="#fbbf24" font-size="7.5" font-family="Space Mono">Acromion</text>
+    <!-- Escápula -->
+    <path d="M80,65 Q105,58 145,65 Q160,100 148,148 Q120,160 96,148 Q72,135 70,105 Q68,80 80,65Z" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+    <text x="100" y="115" fill="#38bdf8" font-size="8" font-family="Space Mono">Escápula</text>
+    <!-- Cabeza del húmero -->
+    <circle cx="86" cy="82" r="20" fill="rgba(129,140,248,0.15)" stroke="#818cf8" stroke-width="2.5"/>
+    <!-- Húmero -->
+    <rect x="78" y="100" width="16" height="80" rx="5" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+    <text x="95" y="152" fill="#38bdf8" font-size="8" font-family="Space Mono">Húmero</text>
+    <!-- Espacio articular -->
+    <text x="22" y="90" fill="#34d399" font-size="7.5" font-family="Space Mono">Art. gleno-</text>
+    <text x="22" y="99" fill="#34d399" font-size="7.5" font-family="Space Mono">humeral</text>
+  </svg>`
+};
+
+// ===================== QUESTIONS =====================
+const questions = [
+  {
+    svg: 'torax', region: 'Tórax',
+    category: 'Sistema Respiratorio',
+    text: '¿Cuál es la estructura radiopaca vertical que divide el tórax y articula con las costillas anteriormente en la radiografía de tórax frontal (PA)?',
+    options: ['Columna vertebral', 'Esternón', 'Tráquea', 'Aorta'],
+    correct: 1,
+    feedback: '✅ Correcto. El esternón es la estructura ósea anterior que articula con las costillas mediante los cartílagos costales. En la Rx PA se proyecta sobre la columna. Está compuesto por manubrio, cuerpo y apófisis xifoides.'
+  },
+  {
+    svg: 'craneo', region: 'Cráneo',
+    category: 'Neurorradiología',
+    text: '¿Qué estructura selar en la base del cráneo, visible en la Rx lateral, alberga la hipófisis y es punto de referencia en la proyección lateral de cráneo?',
+    options: ['Clinoides anterior', 'Silla turca (fosa hipofisaria)', 'Foramen magno', 'Peñasco temporal'],
+    correct: 1,
+    feedback: '✅ Correcto. La silla turca o fosa hipofisaria está ubicada en el cuerpo del esfenoides. En Rx lateral se observa como una depresión con el tubérculo selar anteriormente y el dorso de la silla posteriormente. Su agrandamiento puede indicar un macroadenoma hipofisario.'
+  },
+  {
+    svg: 'columna', region: 'Columna',
+    category: 'Musculoesquelético',
+    text: '¿Cuántas vértebras cervicales tiene la columna vertebral y cuál es la característica radiológica distintiva de C1 (Atlas)?',
+    options: ['7 cervicales; C1 carece de cuerpo vertebral y tiene masas laterales', '6 cervicales; C1 tiene proceso odontoides', '7 cervicales; C1 es la más pequeña con espinosa bífida', '8 cervicales; C1 articula con el occipital por facetas'],
+    correct: 0,
+    feedback: '✅ Correcto. La columna cervical tiene 7 vértebras. El Atlas (C1) es una vértebra atípica: carece de cuerpo vertebral y de apófisis espinosa. Tiene masas laterales y arcos anterior y posterior. Articula superiormente con los cóndilos occipitales e inferiormente con el axis (C2).'
+  },
+  {
+    svg: 'pelvis', region: 'Pelvis',
+    category: 'Anatomía Pélvica',
+    text: '¿Qué articulación de la pelvis se visualiza en la línea media inferior y es relevante en el control del embarazo y traumatología pélvica?',
+    options: ['Articulación sacroilíaca', 'Sínfisis del pubis', 'Articulación coxofemoral', 'Articulación sacrococcígea'],
+    correct: 1,
+    feedback: '✅ Correcto. La sínfisis del pubis es la articulación fibrocartilaginosa que une ambos huesos púbicos en la línea media. En radiología se la evalúa en la proyección AP de pelvis. Su diástasis (separación > 10 mm) es signo de fractura pélvica. En el embarazo puede dilatarse fisiológicamente hasta 9 mm.'
+  },
+  {
+    svg: 'mano', region: 'Mano y Muñeca',
+    category: 'Musculoesquelético',
+    text: '¿Cuál es el hueso del carpo más frecuentemente fracturado y cuya fractura puede no verse en la Rx inicial, requiriendo TAC o RMN?',
+    options: ['Pisiforme', 'Triquetral (piramidal)', 'Escafoides', 'Grande (capitado)'],
+    correct: 2,
+    feedback: '✅ Correcto. El escafoides es el hueso carpiano más fracturado (70% de fracturas del carpo). Su particular vascularización (rama distal de la arteria radial) hace que las fracturas del tercio proximal conlleven riesgo de necrosis avascular. Hasta el 20% no se visualizan en Rx inicial, por lo que ante sospecha clínica se indica RMN o TAC.'
+  },
+  {
+    svg: 'torax', region: 'Tórax',
+    category: 'Radiología de Tórax',
+    text: '¿Qué índice se usa en la Rx PA de tórax para evaluar cardiomegalia, y cuál es el valor límite normal?',
+    options: ['Índice cardiotorácico > 0.5 como límite normal', 'Índice cardiotorácico > 0.6 como límite normal', 'Índice de Danzer < 50% como límite', 'Relación cardiopericárdica > 1/3'],
+    correct: 0,
+    feedback: '✅ Correcto. El Índice Cardiotorácico (ICT) es la relación entre el diámetro transverso cardíaco máximo y el diámetro transverso máximo del tórax. Un ICT > 0.5 en adultos (en proyección PA) es criterio de cardiomegalia. En neonatos y lactantes el límite es 0.55.'
+  },
+  {
+    svg: 'rodilla', region: 'Rodilla',
+    category: 'Musculoesquelético',
+    text: '¿Cuáles son los meniscos de la rodilla y cuál de ellos se lesiona con mayor frecuencia?',
+    options: ['Menisco medial y lateral; se lesiona más el lateral', 'Menisco medial y lateral; se lesiona más el medial', 'Fibrocartílago medial y posterior; lesión del posterior', 'Menisco anterior y posterior; lesión del anterior'],
+    correct: 1,
+    feedback: '✅ Correcto. La rodilla tiene un menisco medial (interno) y un menisco lateral (externo). El menisco medial se lesiona con mayor frecuencia porque está adherido al ligamento colateral medial y a la cápsula articular, siendo menos móvil. Se evalúa mejor con RMN, donde se observa como una estructura triangular hipointensa.'
+  },
+  {
+    svg: 'abdomen', region: 'Abdomen',
+    category: 'Radiología Abdominal',
+    text: '¿Qué signo radiológico en la Rx simple de abdomen indica la presencia de neumoperitoneo (aire libre en peritoneo)?',
+    options: ['Signo de Westermark', 'Signo de Rigler (doble contorno intestinal) y aire subdiafragmático', 'Signo de Hampton', 'Signo de la silueta de Felson'],
+    correct: 1,
+    feedback: '✅ Correcto. El neumoperitoneo se diagnostica en Rx simple por: (1) aire subdiafragmático en decúbito o bipedestación (signo más sensible) y (2) Signo de Rigler: se visualizan ambas paredes del asa intestinal (pared interna e interna + externa) por aire a ambos lados de la pared. Requiere urgencia quirúrgica.'
+  },
+  {
+    svg: 'craneo', region: 'Cráneo',
+    category: 'Huesos del Cráneo',
+    text: '¿Qué hueso conforma el suelo de la fosa craneal media, articula con casi todos los huesos del cráneo y tiene una forma de "mariposa" en proyección axial?',
+    options: ['Hueso temporal', 'Hueso etmoides', 'Hueso esfenoides', 'Hueso occipital'],
+    correct: 2,
+    feedback: '✅ Correcto. El hueso esfenoides tiene una morfología en "mariposa" o "murciélago" visto desde arriba, con un cuerpo central, las alas mayores, las alas menores y los procesos pterigoideos. Alberga en su cuerpo la silla turca (fosa hipofisaria) y los senos esfenoidales.'
+  },
+  {
+    svg: 'hombro', region: 'Hombro',
+    category: 'Articulaciones',
+    text: '¿Cuál es la articulación principal del hombro, qué tipo de articulación es según su forma y cuál es su luxación más frecuente?',
+    options: ['Articulación acromioclavicular; trocoide; luxación posterior', 'Articulación glenohumeral; enartrosis (esférica); luxación anterior-inferior', 'Articulación escápulotorácica; artrodia; luxación superior', 'Articulación esternoclavicular; silla de montar; luxación posterior'],
+    correct: 1,
+    feedback: '✅ Correcto. La articulación glenohumeral es una enartrosis (articulación esférica o "bola y cavidad") formada por la cabeza del húmero y la glena de la escápula. Por su gran movilidad y poca congruencia articular, es la articulación que se luxa con mayor frecuencia del cuerpo. El 95% de las luxaciones son antero-inferiores, con la cabeza humeral proyectada bajo la coracoides en la Rx AP.'
+  }
+];
+
+// ===================== GAME STATE =====================
+let currentQ = 0, score = 0, wrong = 0, answered = false;
+const order = [...Array(questions.length).keys()];
+
+function shuffle(a) { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function startGame() {
+  shuffle(order);
+  currentQ = 0; score = 0; wrong = 0;
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[order[currentQ]];
+  answered = false;
+
+  // Update stats
+  document.getElementById('stat-correct').textContent = score;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('stat-q').textContent = `${currentQ+1}/10`;
+  const pct = Math.round((currentQ/10)*100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+
+  // SVG
+  document.getElementById('svg-container').innerHTML = SVGs[q.svg];
+  document.getElementById('region-label').textContent = q.region;
+
+  // Question
+  document.getElementById('q-category').textContent = q.category;
+  document.getElementById('q-text').textContent = q.text;
+
+  // Options (shuffle)
+  const opts = q.options.map((o,i)=>({text:o,idx:i}));
+  shuffle(opts);
+  const letters = ['A','B','C','D'];
+  const container = document.getElementById('options-container');
+  container.innerHTML = opts.map((o,i)=>`
+    <button class="option-btn" onclick="selectOption(this, ${o.idx}, ${q.correct})" data-original="${o.idx}">
+      <span class="opt-letter">${letters[i]}</span>
+      <span>${o.text}</span>
+    </button>
+  `).join('');
+
+  // Feedback
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback'; fb.textContent = '';
+  const nb = document.getElementById('next-btn');
+  nb.className = 'next-btn';
+
+  // Card animation reset
+  const card = document.getElementById('question-card');
+  card.style.animation = 'none';
+  void card.offsetHeight;
+  card.style.animation = '';
+}
+
+function selectOption(btn, selected, correct) {
+  if(answered) return;
+  answered = true;
+
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => {
+    b.disabled = true;
+    const orig = parseInt(b.dataset.original);
+    if(orig === correct) b.classList.add('correct');
+  });
+
+  const fb = document.getElementById('feedback');
+  if(selected === correct) {
+    btn.classList.add('correct');
+    score++;
+    fb.className = 'feedback correct-fb show';
+    fb.innerHTML = questions[order[currentQ]].feedback;
+  } else {
+    btn.classList.add('wrong');
+    wrong++;
+    fb.className = 'feedback wrong-fb show';
+    fb.innerHTML = `❌ Incorrecto. ${questions[order[currentQ]].feedback.replace('✅ Correcto.','La respuesta correcta es:')}`;
+  }
+
+  document.getElementById('stat-correct').textContent = score;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if(currentQ >= 10) { showResults(); return; }
+  renderQuestion();
+}
+
+function showResults() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  const rs = document.getElementById('result-screen');
+  rs.className = 'show';
+
+  const pct = Math.round((score/10)*100);
+  document.getElementById('result-score').textContent = `${score} / 10`;
+
+  let icon, msg;
+  if(score >= 9) {
+    icon = '🏆'; msg = `¡Excelente! Dominás la anatomía radiológica a la perfección. Nota: <strong>10</strong>. Estás listo para cualquier examen oral.`;
+  } else if(score >= 7) {
+    icon = '🎯'; msg = `¡Muy bien! Tenés sólidos conocimientos anatómicos. Nota aproximada: <strong>8-9</strong>. Repasá las preguntas incorrectas.`;
+  } else if(score >= 5) {
+    icon = '📚'; msg = `Resultado regular. Nota aproximada: <strong>6-7</strong>. Necesitás repasar algunos temas clave antes del examen oral.`;
+  } else {
+    icon = '🔬'; msg = `Necesitás más estudio. Nota aproximada: <strong>${score+3}</strong>. Revisá el Atlas de Anatomía y las guías de radiología. ¡Vos podés!`;
+  }
+
+  document.getElementById('result-icon').textContent = icon;
+  document.getElementById('result-msg').innerHTML = `${msg}<br><br>Respuestas correctas: <strong>${score}</strong> &nbsp;|&nbsp; Incorrectas: <strong>${10-score}</strong> &nbsp;|&nbsp; Porcentaje: <strong>${pct}%</strong>`;
+}
+
+function restartGame() {
+  document.getElementById('result-screen').className = '';
+  startGame();
+}
+</script>
+</body>
+</html>
